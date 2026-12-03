@@ -1,6 +1,6 @@
 name: release
 
-# Builds one .bat per command from src/ with batpak (installed by batget), tests the sources and the packs,
+# Checks, builds one batpak pack per command with jslib, tests the build and the packs,
 # and, when the version in README.md has no release yet, releases it from main.
 
 on:
@@ -13,20 +13,7 @@ permissions:
   contents: write
 
 jobs:
-  release:
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build, test, release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/build.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: textutils
-          path: ${{ runner.temp }}/textutils/out
-          if-no-files-found: ignore
+  package:
+    uses: slnknrr-dev/jslib-lib-in-jscript-for-pm_batget/.github/workflows/jspkg.yml@v0.1.0
+    with:
+      jslib: v0.1.0

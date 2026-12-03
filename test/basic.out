@@ -1,3 +1,23 @@
+== cat
+     1	b 10
+     2	a 9
+     3	c 100
+     4	a 9
+b 10^M$
+a 9^M$
+c 100^M$
+a 9^M$
+alpha one
+Beta two
+gamma three
+alpha four
+привет world
+second line é
+third
+b 10
+a 9
+c 100
+a 9
 == grep
 1:alpha one
 4:alpha four

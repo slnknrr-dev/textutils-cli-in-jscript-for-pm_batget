@@ -1,14 +1,14 @@
 # textutils
 
-grep, sed, cut, tr, sort, uniq, wc, head, tail и tee для Windows, с опциями и сообщениями GNU, на JScript.
+cat, grep, sed, cut, tr, sort, uniq, wc, head, tail и tee для Windows, с опциями и сообщениями GNU, на JScript.
 
 | field | value |
 |---|---|
 | kind | cli |
-| version | 0.1.0 |
+| version | 0.2.0 |
 | category | system |
-| bin | `cut` `grep` `head` `sed` `sort` `tail` `tee` `tr` `uniq` `wc` |
-| asset | `cut.bat` `grep.bat` `head.bat` `sed.bat` `sort.bat` `tail.bat` `tee.bat` `tr.bat` `uniq.bat` `wc.bat` |
+| bin | `cat` `cut` `grep` `head` `sed` `sort` `tail` `tee` `tr` `uniq` `wc` |
+| asset | `cat.bat` `cut.bat` `grep.bat` `head.bat` `sed.bat` `sort.bat` `tail.bat` `tee.bat` `tr.bat` `uniq.bat` `wc.bat` |
 | license | MIT |
 
 ```bat
@@ -18,7 +18,7 @@ sed -i.bak "s/\(version = \)[0-9.]*/\10.2.0/" setup.cfg
 tr -s " " < report.txt | wc -w
 ```
 
-Всё работает на Windows Script Host, который есть в любой Windows: ни PowerShell, ни .NET не нужны. Все десять команд — в `src/textutils.js`. CI упаковывает каждую команду [batpak][] в один `.bat`; паки делят общий кэш в `%LOCALAPPDATA%\batpak\textutils\<версия>`.
+Всё работает на Windows Script Host, который есть в любой Windows: ни PowerShell, ни .NET не нужны. Все одиннадцать команд — в `src/textutils.js`, на [jslib][]. CI упаковывает каждую команду [batpak][] в один `.bat`; паки делят общий кэш в `%LOCALAPPDATA%\batpak\textutils\<версия>`.
 
 Пакет [banix](https://github.com/slnknrr-dev/banix-system-in-batchfile-for-sysadmin) — Unix-подобного окружения для Windows на batch.
 
@@ -26,6 +26,7 @@ tr -s " " < report.txt | wc -w
 
 | команда | опции |
 |---|---|
+| `cat` | `-A -b -e -E -n -s -t -T -v` |
 | `grep` | `-E -F -G -e -f -i -v -w -x -c -l -L -n -h -H -o -q -s -m -A -B -C -r`, `--include`, `--exclude`, `--exclude-dir`; коды выхода 0, 1, 2 |
 | `sed` | `-n -e -f -E -r -s -i[СУФФИКС]`; команды `s y d D p P n N g G h H x z a i c = l q Q r w b t T : { } !`; адреса `N`, `$`, `/re/`, `\cREc`, `first~step`, `a,b`, `a,+N`, `a,~N`, `0,/re/`; флаги `s`: `g p N I w`, `\U \L \u \l \E` в замене |
 | `cut` | `-b -c -f -d -s`, `--complement`, `--output-delimiter` |
@@ -41,7 +42,7 @@ tr -s " " < report.txt | wc -w
 ## Текст
 
 - Текст — это байты, как при `LC_ALL=C`: файлы сохраняют кодировку и концы строк, и UTF-8, и ANSI, а `-i` сравнивает без регистра только латиницу ASCII. `wc -m` считает символы UTF-8, если текст в UTF-8.
-- Шаблоны, замены и наборы из командной строки превращаются в байты UTF-8; для файлов в другой кодировке задайте `TEXTUTILS_CHARSET` (например, `windows-1251`).
+- Шаблоны, замены и наборы из командной строки превращаются в байты UTF-8; для файлов в другой кодировке задайте `BANIX_CHARSET` (например, `windows-1251`).
 - Кавычки доходят до команды как набраны: `grep "\"id\": 7" data.json`.
 - Строка без конца строки остаётся без него; новые строки получают тот конец, что во входе.
 
@@ -68,3 +69,4 @@ batget install textutils
 MIT, см. [LICENSE.md](LICENSE.md). English: [README.md](README.md).
 
 [batpak]: https://github.com/slnknrr-dev/batpak-cli-in-batchfile-for-pm_batget
+[jslib]: https://github.com/slnknrr-dev/jslib-lib-in-jscript-for-pm_batget

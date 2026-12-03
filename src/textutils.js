@@ -1,277 +1,5 @@
-// textutils: grep, sed, cut, tr, sort, uniq, wc, head, tail and tee for Windows, in JScript.
-// Text is handled as bytes: every byte is one character (code page 1252 mapping, which is one to one).
-// Output goes to the file named by TEXTUTILS_OUT, which the .cmd wrapper prints with type.
-
-var VERSION = "0.1.0";
-var sh = new ActiveXObject("WScript.Shell");
-var fso = new ActiveXObject("Scripting.FileSystemObject");
-var PROG = "textutils";
-var outBuf = [];
-var BYTES = "windows-1252";
-
-// ---------- process ----------
-function env(n) { var v = sh.ExpandEnvironmentStrings("%" + n + "%"); return v == "%" + n + "%" ? "" : v; }
-function say(s) {
-  try { WScript.StdErr.WriteLine(s); return; } catch (e) {}
-  for (var i = 0; i < s.length; i++) { try { WScript.StdErr.Write(s.charAt(i)); } catch (e) { WScript.StdErr.Write("?"); } }
-  WScript.StdErr.WriteLine("");
-}
-function warn(msg) { say(PROG + ": " + msg); }
-function Quit(code) { throw { quit: code }; }
-function usageError(msg, code) { warn(msg); say("Try '" + PROG + " --help' for more information."); Quit(code == null ? 1 : code); }
-function flush() {
-  var s = outBuf.join(""); outBuf = [];
-  var path = env("TEXTUTILS_OUT");
-  if (path) { writeBytes(path, s, true); return; }
-  try { WScript.StdOut.Write(s); } catch (e) { for (var i = 0; i < s.length; i++) { try { WScript.StdOut.Write(s.charAt(i)); } catch (x) { WScript.StdOut.Write("?"); } } }
-}
-function out(s) { outBuf.push(s); if (outBuf.length > 4096) flush(); }
-
-// ---------- bytes ----------
-function writeBytes(path, s, append) {
-  if (append && fso.FileExists(path)) s = readBytes(path) + s;
-  var st = new ActiveXObject("ADODB.Stream");
-  st.Type = 2; st.Charset = BYTES; st.Open(); st.WriteText(s); st.SaveToFile(path, 2); st.Close();
-}
-function readBytes(path) {
-  var st = new ActiveXObject("ADODB.Stream");
-  st.Type = 1; st.Open(); st.LoadFromFile(path);
-  var s = "";
-  if (st.Size > 0) { st.Position = 0; st.Type = 2; st.Charset = BYTES; s = st.ReadText(); }
-  st.Close(); return s;
-}
-function recode(s, from, to) {
-  if (from == to || !/[^\x00-\x7f]/.test(s)) return s;
-  var st = new ActiveXObject("ADODB.Stream");
-  st.Type = 2; st.Charset = from; st.Open(); st.WriteText(s);
-  st.Position = 0; st.Type = 2; st.Charset = to;
-  var skip = /^(utf-8|unicode)$/i.test(from) ? (from.toLowerCase() == "utf-8" ? 3 : 2) : 0;
-  if (skip) { st.Position = 0; st.Type = 1; st.Position = skip; var b = st.Read(); st.Close(); return binToBytes(b); }
-  var r = st.ReadText(); st.Close(); return r;
-}
-function binToBytes(b) {
-  if (b == null) return "";
-  var st = new ActiveXObject("ADODB.Stream");
-  st.Type = 1; st.Open(); st.Write(b); st.Position = 0; st.Type = 2; st.Charset = BYTES;
-  var r = st.ReadText(); st.Close(); return r;
-}
-// byte <-> character: code page 1252, whose undefined bytes map to the same code points
-var W1252 = [0x20AC, 0x81, 0x201A, 0x192, 0x201E, 0x2026, 0x2020, 0x2021, 0x2C6, 0x2030, 0x160, 0x2039, 0x152, 0x8D, 0x17D, 0x8F,
-  0x90, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x2DC, 0x2122, 0x161, 0x203A, 0x153, 0x9D, 0x17E, 0x178];
-var C2B = null;
-function charOf(b) { return String.fromCharCode(b >= 0x80 && b < 0xA0 ? W1252[b - 0x80] : b); }
-function byteOf(c) {
-  var k = c.charCodeAt(0);
-  if (k < 0x80 || (k >= 0xA0 && k < 0x100)) return k;
-  if (!C2B) { C2B = {}; for (var i = 0; i < 32; i++) C2B[W1252[i]] = 0x80 + i; }
-  return C2B[k] != null ? C2B[k] : 0x3F;
-}
-var ARGSET = "";
-function argset() {
-  if (!ARGSET) ARGSET = env("TEXTUTILS_CHARSET") || "utf-8";
-  return ARGSET;
-}
-// text typed by the user (patterns, replacements, sets) as bytes of the chosen charset
-function argBytes(s) { return /[^\x00-\x7f]/.test(s) ? recode(s, argset(), BYTES) : s; }
-function nameBytes(s) { return argBytes(s); }
-function acpName() {
-  var acp = "1252";
-  try { acp = sh.RegRead("HKLM\\SYSTEM\\CurrentControlSet\\Control\\Nls\\CodePage\\ACP"); } catch (e) {}
-  return acp == "65001" ? "utf-8" : "windows-" + acp;
-}
-var stdinUsed = false;
-function readStdin() {
-  if (stdinUsed) return "";
-  stdinUsed = true;
-  var t = "";
-  try { if (!WScript.StdIn.AtEndOfStream) t = WScript.StdIn.ReadAll(); } catch (e) { t = ""; }
-  return recode(t, acpName(), BYTES);
-}
-// read a named input; null when it fails (the message is printed)
-function readInput(name, quiet) {
-  if (name == "-") return readStdin();
-  if (fso.FolderExists(name)) { if (!quiet) warn(name + ": Is a directory"); return null; }
-  if (!fso.FileExists(name)) { if (!quiet) warn(name + ": No such file or directory"); return null; }
-  try { return readBytes(name); } catch (e) { if (!quiet) warn(name + ": Permission denied"); return null; }
-}
-// lines with their ends; the last line may have none
-function splitLines(s) {
-  var r = [], i = 0, n = s.length;
-  while (i < n) {
-    var j = s.indexOf("\n", i);
-    if (j < 0) { r.push([s.substring(i), ""]); break; }
-    if (j > i && s.charAt(j - 1) == "\r") r.push([s.substring(i, j - 1), "\r\n"]); else r.push([s.substring(i, j), "\n"]);
-    i = j + 1;
-  }
-  return r;
-}
-function eolOf(lines) { for (var i = 0; i < lines.length; i++) if (lines[i][1]) return lines[i][1]; return "\r\n"; }
-function endOf(line, lines) { return line[1] || eolOf(lines); }
-
-// ---------- command line ----------
-function rawCommandLine() {
-  var e = null;
-  try {
-    e = sh.Exec("%ComSpec% /d /c pause");
-    var svc = GetObject("winmgmts:");
-    var c = svc.Get("Win32_Process.Handle='" + e.ProcessID + "'");
-    var me = svc.Get("Win32_Process.Handle='" + c.ParentProcessId + "'");
-    var cl = me.CommandLine;
-    e.StdIn.Close();
-    return cl || "";
-  } catch (x) { try { if (e) e.StdIn.Close(); } catch (y) {} return ""; }
-}
-function splitCommandLine(s) {
-  var r = [], cur = "", has = false, inQ = false, i = 0, n = s.length;
-  while (i < n) {
-    var c = s.charAt(i);
-    if (c == "\\") {
-      var bs = 0; while (s.charAt(i) == "\\") { bs++; i++; }
-      if (s.charAt(i) == "\"") { for (var k = 0; k < Math.floor(bs / 2); k++) cur += "\\"; if (bs % 2) { cur += "\""; i++; } }
-      else for (var k = 0; k < bs; k++) cur += "\\";
-      has = true;
-    } else if (c == "\"") {
-      if (inQ && s.charAt(i + 1) == "\"") { cur += "\""; i += 2; } else { inQ = !inQ; i++; }
-      has = true;
-    } else if ((c == " " || c == "\t") && !inQ) {
-      if (has) r.push(cur); cur = ""; has = false; i++;
-    } else { cur += c; has = true; i++; }
-  }
-  if (has) r.push(cur);
-  return r;
-}
-function scriptArgs() {
-  var r = [], i;
-  if (WScript.Arguments.length > 0) {
-    var l = splitCommandLine(rawCommandLine()), k = -1;
-    for (i = 1; i < l.length; i++) if (l[i].charAt(0) != "/") { k = i; break; }
-    if (k > 0) {
-      var p = l[k].replace(/\//g, "\\").toLowerCase(), nm = WScript.ScriptName.toLowerCase();
-      if (p == nm || p.substr(p.length - nm.length - 1) == "\\" + nm) {
-        for (i = k + 1; i < l.length; i++) if (l[i].substr(0, 2) != "//") r.push(l[i]);
-        return r;
-      }
-    }
-  }
-  for (i = 0; i < WScript.Arguments.length; i++) r.push(WScript.Arguments(i));
-  return r;
-}
-
-// options: spec = { short: "ab:c", long: { name: [key, takesValue] }, num: true (accept -NUM) }
-function getopt(args, spec) {
-  var o = [], rest = [], i, permute = !spec.inOrder;
-  for (i = 0; i < args.length; i++) {
-    var a = args[i];
-    if (a == "--") { for (i++; i < args.length; i++) rest.push(args[i]); break; }
-    if (a.substr(0, 2) == "--") {
-      var eq = a.indexOf("="), nm = eq < 0 ? a.substr(2) : a.substring(2, eq), v = eq < 0 ? null : a.substr(eq + 1), hit = null, cnt = 0;
-      for (var k in spec.long) {
-        if (k == nm) { hit = k; cnt = 1; break; }
-        if (k.substr(0, nm.length) == nm) { hit = k; cnt++; }
-      }
-      if (cnt == 0) usageError("unrecognized option '" + (eq < 0 ? a : a.substr(0, eq)) + "'", spec.code);
-      if (cnt > 1) usageError("option '" + a + "' is ambiguous", spec.code);
-      var d = spec.long[hit];
-      if (d[1] == 1) { if (v == null) { if (i + 1 >= args.length) usageError("option '--" + hit + "' requires an argument", spec.code); v = args[++i]; } }
-      else if (d[1] == 2) { }
-      else if (v != null) usageError("option '--" + hit + "' doesn't allow an argument", spec.code);
-      o.push([d[0], v]);
-    } else if (a.charAt(0) == "-" && a.length > 1) {
-      if (spec.num && /^-[0-9]+$/.test(a)) { o.push(["NUM", a.substr(1)]); continue; }
-      for (var j = 1; j < a.length; j++) {
-        var c = a.charAt(j), p = spec.short.indexOf(c);
-        if (p < 0 || c == ":") usageError("invalid option -- '" + c + "'", spec.code);
-        if (spec.short.charAt(p + 1) == ":" && spec.short.charAt(p + 2) == ":") { o.push([c, a.substr(j + 1)]); break; }
-        if (spec.short.charAt(p + 1) == ":") {
-          var v2 = a.substr(j + 1);
-          if (v2 == "") { if (i + 1 >= args.length) usageError("option requires an argument -- '" + c + "'", spec.code); v2 = args[++i]; }
-          o.push([c, v2]); break;
-        }
-        o.push([c, null]);
-      }
-    } else if (permute) rest.push(a);
-    else { for (; i < args.length; i++) rest.push(args[i]); break; }
-  }
-  return { o: o, rest: rest };
-}
-function num(v, what) {
-  if (!/^[0-9]+$/.test(v)) usageError("invalid " + what + ": '" + v + "'");
-  return parseInt(v, 10);
-}
-function printHelp(lines) { for (var i = 0; i < lines.length; i++) out(lines[i] + "\r\n"); Quit(0); }
-function printVersion() { out(PROG + " (banix textutils) " + VERSION + "\r\n"); Quit(0); }
-
-// ---------- regular expressions ----------
-var CLASSES = {
-  alpha: "A-Za-z", digit: "0-9", alnum: "0-9A-Za-z", upper: "A-Z", lower: "a-z", space: " \\t\\n\\r\\f\\v", blank: " \\t",
-  punct: "!-\\/:-@\\[-`{-~", print: "\\x20-\\x7e", graph: "\\x21-\\x7e", cntrl: "\\x00-\\x1f\\x7f", xdigit: "0-9A-Fa-f"
-};
-var FOLD = false;
-function foldChar(c) { return FOLD && /[A-Za-z]/.test(c) ? "[" + c.toLowerCase() + c.toUpperCase() + "]" : c; }
-// POSIX bracket expression at s[i] == "[" -> [jsClass, nextIndex]
-function bracket(s, i) {
-  var j = i + 1, r = "[", first = true;
-  if (s.charAt(j) == "^") { r += "^"; j++; }
-  while (j < s.length) {
-    var c = s.charAt(j);
-    if (c == "]" && !first) return [r + "]", j + 1];
-    first = false;
-    if (c == "[" && (s.charAt(j + 1) == ":" || s.charAt(j + 1) == "=" || s.charAt(j + 1) == ".")) {
-      var t = s.charAt(j + 1), e = s.indexOf(t + "]", j + 2);
-      if (e > 0) {
-        var nm = s.substring(j + 2, e);
-        if (t == ":") { if (CLASSES[nm] == null) throw "invalid character class"; r += FOLD && (nm == "upper" || nm == "lower") ? CLASSES.alpha : CLASSES[nm]; }
-        else r += nm.replace(/[\\\]\[\^\-]/g, "\\$&");
-        j = e + 2; continue;
-      }
-    }
-    if (FOLD && s.charAt(j + 1) == "-" && s.charAt(j + 2) != "]" && j + 2 < s.length) {
-      var lo = c, hi = s.charAt(j + 2);
-      r += (lo == "\\" || lo == "]" ? "\\" : "") + lo + "-" + (hi == "\\" || hi == "]" ? "\\" : "") + hi;
-      if (/[a-z]/.test(lo) && /[a-z]/.test(hi)) r += lo.toUpperCase() + "-" + hi.toUpperCase();
-      if (/[A-Z]/.test(lo) && /[A-Z]/.test(hi)) r += lo.toLowerCase() + "-" + hi.toLowerCase();
-      j += 3; continue;
-    }
-    if (c == "\\" || c == "]" || c == "[" || c == "^") r += "\\" + c;
-    else if (FOLD && /[A-Za-z]/.test(c)) r += c.toLowerCase() + c.toUpperCase();
-    else r += c;
-    j++;
-  }
-  throw "unmatched [";
-}
-// POSIX basic or extended regular expression -> JavaScript source
-function posixToJs(s, ere) {
-  var r = "", i = 0, n = s.length, atStart = true;
-  while (i < n) {
-    var c = s.charAt(i);
-    if (c == "[") { var b = bracket(s, i); r += b[0]; i = b[1]; atStart = false; continue; }
-    if (c == "\\") {
-      var d = s.charAt(i + 1); i += 2;
-      if (d == "") throw "trailing backslash";
-      if (!ere && (d == "(" || d == ")" || d == "{" || d == "}" || d == "|" || d == "+" || d == "?")) { r += d; atStart = d == "(" || d == "|"; continue; }
-      if (d == "<" || d == ">") { r += "\\b"; continue; }
-      if (d == "`") { r += "^"; continue; }
-      if (d == "'") { r += "$"; continue; }
-      if (/[1-9wWsSbB]/.test(d)) { r += "\\" + d; atStart = false; continue; }
-      if (d == "n") { r += "\\n"; continue; }
-      if (d == "t") { r += "\\t"; continue; }
-      r += /[A-Za-z0-9]/.test(d) ? foldChar(d) : "\\" + d; atStart = false; continue;
-    }
-    if (c == "*" && atStart) { r += "\\*"; i++; atStart = false; continue; }
-    if (!ere && (c == "(" || c == ")" || c == "{" || c == "}" || c == "|" || c == "+" || c == "?")) { r += "\\" + c; i++; atStart = false; continue; }
-    if (c == "^") { if (ere || atStart) r += "^"; else r += "\\^"; i++; continue; }
-    if (c == "$") { if (ere || i == n - 1 || (!ere && s.substr(i + 1, 2) == "\\)") || (!ere && s.substr(i + 1, 2) == "\\|")) r += "$"; else r += "\\$"; i++; atStart = false; continue; }
-    if (c == "/") { r += "\\/"; i++; atStart = false; continue; }
-    if (ere && c == "{" && !/^\{[0-9]+(,[0-9]*)?\}/.test(s.substr(i))) { r += "\\{"; i++; continue; }
-    r += foldChar(c); i++;
-    atStart = ere && (c == "(" || c == "|");
-  }
-  return r;
-}
-function escapeRe(s) { var r = "", c; for (var i = 0; i < s.length; i++) { c = s.charAt(i); r += /[\\^$.*+?()[\]{}|\/]/.test(c) ? "\\" + c : foldChar(c); } return r; }
-function compile(src, flags, who) {
-  try { return new RegExp(src, flags); } catch (e) { warn(who ? who + ": " : "" + "invalid regular expression"); Quit(2); }
-}
+// textutils: cat, grep, sed, cut, tr, sort, uniq, wc, head, tail and tee for Windows, in JScript, on jslib.
+var PKG = "textutils", VERSION = "0.2.0";
 
 // ---------- grep ----------
 function grep(args) {
@@ -1055,7 +783,6 @@ function uniq(args) {
   if (g.rest.length > 1) writeBytes(g.rest[1], res.join(""), false); else out(res.join(""));
   return 0;
 }
-function padL(v, w) { var s = "" + v; while (s.length < w) s = " " + s; return s; }
 
 // ---------- wc ----------
 function wc(args) {
@@ -1192,27 +919,71 @@ function tee(args) {
   return status;
 }
 
+// ---------- cat ----------
+function cat(args) {
+  var g = getopt(args, { short: "AbeEnstTuv", long: { "show-all": ["A", 0], "number-nonblank": ["b", 0], "show-ends": ["E", 0], "number": ["n", 0],
+    "squeeze-blank": ["s", 0], "show-tabs": ["T", 0], "show-nonprinting": ["v", 0], "help": ["help", 0], "version": ["version", 0] } });
+  var nb = false, nn = false, ends = false, tabs = false, np = false, sq = false, i;
+  for (i = 0; i < g.o.length; i++) {
+    var k = g.o[i][0];
+    if (k == "A") { np = ends = tabs = true; } else if (k == "b") nb = true; else if (k == "e") { np = ends = true; } else if (k == "E") ends = true;
+    else if (k == "n") nn = true; else if (k == "s") sq = true; else if (k == "t") { np = tabs = true; } else if (k == "T") tabs = true; else if (k == "v") np = true;
+    else if (k == "help") printHelp([
+      "Usage: cat [OPTION]... [FILE]...",
+      "Concatenate FILE(s) to standard output.",
+      "",
+      "  -A, --show-all           equivalent to -vET",
+      "  -b, --number-nonblank    number nonempty output lines, overrides -n",
+      "  -e                       equivalent to -vE",
+      "  -E, --show-ends          display $ at end of each line",
+      "  -n, --number             number all output lines",
+      "  -s, --squeeze-blank      suppress repeated empty output lines",
+      "  -t                       equivalent to -vT",
+      "  -T, --show-tabs          display TAB characters as ^I",
+      "  -u                       (ignored)",
+      "  -v, --show-nonprinting   use ^ and M- notation, except for LFD and TAB",
+      "",
+      "With no FILE, or when FILE is -, read standard input."]);
+    else if (k == "version") printVersion();
+  }
+  var files = g.rest.length ? g.rest : ["-"], status = 0, plain = !nb && !nn && !ends && !tabs && !np && !sq, n = 0, lastBlank = false;
+  function vis(s) {
+    var r = "";
+    for (var j = 0; j < s.length; j++) {
+      var b = byteOf(s.charAt(j)), m = "";
+      if (b == 9 && !tabs) { r += "\t"; continue; }
+      if (b >= 128 && np) { m = "M-"; b -= 128; }
+      if (np || (b == 9 && tabs)) {
+        if (b < 32) { r += m + "^" + String.fromCharCode(b + 64); continue; }
+        if (b == 127) { r += m + "^?"; continue; }
+        r += m + String.fromCharCode(b); continue;
+      }
+      r += s.charAt(j);
+    }
+    return r;
+  }
+  for (var fi = 0; fi < files.length; fi++) {
+    var t = readInput(files[fi]);
+    if (t == null) { status = 1; continue; }
+    if (plain) { out(t); continue; }
+    var lines = splitLines(t);
+    for (var li = 0; li < lines.length; li++) {
+      var body = lines[li][0], e = lines[li][1], cr = e == "\r\n";
+      var blank = body == "";
+      if (sq && blank && lastBlank) continue;
+      lastBlank = blank;
+      var pre = "";
+      if ((nb && !blank) || (nn && !nb)) pre = padL(++n, 6) + "\t";
+      var shown = np || tabs ? vis(body) : body;
+      if (np && cr) shown += "^M";
+      out(pre + shown + (ends ? "$" : "") + (np && cr ? "\n" : e));
+    }
+  }
+  return status;
+}
+
 // ---------- main ----------
 function main(cmd) {
-  PROG = cmd;
-  var code = 0;
-  try {
-    var args = scriptArgs();
-    if (cmd == "grep") code = grep(args);
-    else if (cmd == "sed") code = sed(args);
-    else if (cmd == "cut") code = cut(args);
-    else if (cmd == "tr") code = tr(args);
-    else if (cmd == "sort") code = sort(args);
-    else if (cmd == "uniq") code = uniq(args);
-    else if (cmd == "wc") code = wc(args);
-    else if (cmd == "head") code = headTail(args, false);
-    else if (cmd == "tail") code = headTail(args, true);
-    else if (cmd == "tee") code = tee(args);
-    else { warn("unknown command"); code = 2; }
-  } catch (e) {
-    if (e && e.quit != null) code = e.quit;
-    else { warn("internal error: " + (e && (e.message || e.description) || e)); code = cmd == "grep" ? 2 : 1; }
-  }
-  try { flush(); } catch (e) { warn("write error"); if (!code) code = 1; }
-  WScript.Quit(code);
+  jsMain(cmd, { cat: cat, grep: grep, sed: sed, cut: cut, tr: tr, sort: sort, uniq: uniq, wc: wc,
+    head: function (a) { return headTail(a, false); }, tail: function (a) { return headTail(a, true); }, tee: tee }, cmd == "grep" ? 2 : 1);
 }

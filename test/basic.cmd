@@ -3,6 +3,10 @@ rem textutils on small files: words.txt (CRLF), nums.txt (CRLF), utf8.txt (UTF-8
 rem TU is the folder with the commands and X their extension: src and .cmd, or the packs and .bat.
 setlocal
 set "T=%TEMP%\textutils-test.%RANDOM%"
+echo == cat
+call "%TU%\cat%X%" -n nums.txt
+call "%TU%\cat%X%" -A nums.txt
+call "%TU%\cat%X%" words.txt - nums.txt < utf8.txt
 echo == grep
 call "%TU%\grep%X%" -n alpha words.txt
 echo rc %errorlevel%
