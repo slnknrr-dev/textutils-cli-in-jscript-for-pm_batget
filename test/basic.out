@@ -1,0 +1,125 @@
+== grep
+1:alpha one
+4:alpha four
+rc 0
+1
+Beta two
+Beta two
+x one
+Beta two
+gamma three
+x four
+alpha one
+alpha four
+gamma three
+alpha
+Beta
+gamma
+alpha
+1
+gamma three
+rc 1
+words.txt
+words.txt:Beta two
+words.txt-gamma three
+rc 0
+grep: nosuch.txt: No such file or directory
+rc 2
+rc 1
+grep: unrecognized option '--bogus'
+Try 'grep --help' for more information.
+rc 2
+== sed
+one=alpha
+Bettwo=a
+gthree=amma
+four=alpha
+alpha one
+gamma three
+alpha four
+end
+ONE alpha
+BTWO eta
+THREE gamma
+FOUR alpha
+2
+Beta two
+3
+gamma three
+alpha four
+gamma three
+Beta two
+alpha one
+xlphx one
+Betx two
+gxmmx three
+xlphx four
+sed: -e expression #1, char 4: unterminated `s' command
+rc 1
+ALPHA one
+Beta two
+gamma three
+ALPHA four
+ok backup
+== cut
+one
+two
+three
+four
+alpa
+Bet 
+gama
+alpa
+one
+two
+three
+four
+== tr
+ALPHA ONE
+BETA TWO
+GAMMA THREE
+ALPHA FOUR
+lph n
+Bt tw
+gmm thr
+lph fr
+alpha_one
+Beta_two
+gama_thre
+alpha_four
+== sort uniq
+alpha four
+alpha one
+gamma three
+Beta two
+gamma three
+alpha one
+alpha four
+Beta two
+a 9
+a 9
+b 10
+c 100
+a 9
+b 10
+c 100
+      2 a 9
+      1 b 10
+      1 c 100
+a 9
+== wc head tail tee
+ 4  8 46 words.txt
+4
+ 3 33 utf8.txt
+alpha one
+Beta two
+alpha one
+alpha four
+gamma three
+alpha four
+при
+46
+ok tee
+== bytes
+ok utf-8 bytes kept
+3
