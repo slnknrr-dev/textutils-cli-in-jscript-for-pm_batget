@@ -5,7 +5,7 @@ cat, grep, sed, cut, tr, sort, uniq, wc, head, tail и tee для Windows, с о
 | field | value |
 |---|---|
 | kind | cli |
-| version | 0.3.0 |
+| version | 0.3.1 |
 | category | system |
 | bin | `cat` `cut` `grep` `head` `sed` `sort` `tail` `tee` `tr` `uniq` `wc` |
 | src | `textutils.js` `textutils.wsf` |
