@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package>
+<job id="cat"><script language="JScript" src="..\..\.balib\jslib\jslib.js"/><script language="JScript" src="textutils.js"/><script language="JScript">main("cat");</script></job>
+<job id="cut"><script language="JScript" src="..\..\.balib\jslib\jslib.js"/><script language="JScript" src="textutils.js"/><script language="JScript">main("cut");</script></job>
+<job id="grep"><script language="JScript" src="..\..\.balib\jslib\jslib.js"/><script language="JScript" src="textutils.js"/><script language="JScript">main("grep");</script></job>
+<job id="head"><script language="JScript" src="..\..\.balib\jslib\jslib.js"/><script language="JScript" src="textutils.js"/><script language="JScript">main("head");</script></job>
+<job id="sed"><script language="JScript" src="..\..\.balib\jslib\jslib.js"/><script language="JScript" src="textutils.js"/><script language="JScript">main("sed");</script></job>
+<job id="sort"><script language="JScript" src="..\..\.balib\jslib\jslib.js"/><script language="JScript" src="textutils.js"/><script language="JScript">main("sort");</script></job>
+<job id="tail"><script language="JScript" src="..\..\.balib\jslib\jslib.js"/><script language="JScript" src="textutils.js"/><script language="JScript">main("tail");</script></job>
+<job id="tee"><script language="JScript" src="..\..\.balib\jslib\jslib.js"/><script language="JScript" src="textutils.js"/><script language="JScript">main("tee");</script></job>
+<job id="tr"><script language="JScript" src="..\..\.balib\jslib\jslib.js"/><script language="JScript" src="textutils.js"/><script language="JScript">main("tr");</script></job>
+<job id="uniq"><script language="JScript" src="..\..\.balib\jslib\jslib.js"/><script language="JScript" src="textutils.js"/><script language="JScript">main("uniq");</script></job>
+<job id="wc"><script language="JScript" src="..\..\.balib\jslib\jslib.js"/><script language="JScript" src="textutils.js"/><script language="JScript">main("wc");</script></job>
+</package>

@@ -1,5 +1,5 @@
 // textutils: cat, grep, sed, cut, tr, sort, uniq, wc, head, tail and tee for Windows, in JScript, on jslib.
-var PKG = "textutils", VERSION = "0.2.0";
+var PKG = "textutils", VERSION = "0.3.0";
 
 // ---------- grep ----------
 function grep(args) {

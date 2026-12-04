@@ -5,10 +5,11 @@ cat, grep, sed, cut, tr, sort, uniq, wc, head, tail и tee для Windows, с о
 | field | value |
 |---|---|
 | kind | cli |
-| version | 0.2.0 |
+| version | 0.3.0 |
 | category | system |
 | bin | `cat` `cut` `grep` `head` `sed` `sort` `tail` `tee` `tr` `uniq` `wc` |
-| asset | `cat.bat` `cut.bat` `grep.bat` `head.bat` `sed.bat` `sort.bat` `tail.bat` `tee.bat` `tr.bat` `uniq.bat` `wc.bat` |
+| src | `textutils.js` `textutils.wsf` |
+| depends | `jslib` |
 | license | MIT |
 
 ```bat
@@ -18,7 +19,7 @@ sed -i.bak "s/\(version = \)[0-9.]*/\10.2.0/" setup.cfg
 tr -s " " < report.txt | wc -w
 ```
 
-Всё работает на Windows Script Host, который есть в любой Windows: ни PowerShell, ни .NET не нужны. Все одиннадцать команд — в `src/textutils.js`, на [jslib][]. CI упаковывает каждую команду [batpak][] в один `.bat`; паки делят общий кэш в `%LOCALAPPDATA%\batpak\textutils\<версия>`.
+Всё работает на Windows Script Host, который есть в любой Windows: ни PowerShell, ни .NET не нужны. Все одиннадцать команд — в `src/textutils.js`, на [jslib][]. batget ставит исходники вместе с jslib; CI ещё упаковывает каждую команду [batpak][] в один `.bat` для работы без banix; паки делят общий кэш в `%LOCALAPPDATA%\batpak\textutils\<версия>`.
 
 Пакет [banix](https://github.com/slnknrr-dev/banix-system-in-batchfile-for-sysadmin) — Unix-подобного окружения для Windows на batch.
 

@@ -5,10 +5,11 @@ cat, grep, sed, cut, tr, sort, uniq, wc, head, tail and tee for Windows, with GN
 | field | value |
 |---|---|
 | kind | cli |
-| version | 0.2.0 |
+| version | 0.3.0 |
 | category | system |
 | bin | `cat` `cut` `grep` `head` `sed` `sort` `tail` `tee` `tr` `uniq` `wc` |
-| asset | `cat.bat` `cut.bat` `grep.bat` `head.bat` `sed.bat` `sort.bat` `tail.bat` `tee.bat` `tr.bat` `uniq.bat` `wc.bat` |
+| src | `textutils.js` `textutils.wsf` |
+| depends | `jslib` |
 | license | MIT |
 
 ```bat
@@ -18,7 +19,7 @@ sed -i.bak "s/\(version = \)[0-9.]*/\10.2.0/" setup.cfg
 tr -s " " < report.txt | wc -w
 ```
 
-Everything runs on Windows Script Host, which every Windows has: no PowerShell, no .NET. `src/textutils.js` holds all eleven commands, on [jslib][]. CI packs each command with [batpak][] into one `.bat` file; the packs share one cache in `%LOCALAPPDATA%\batpak\textutils\<version>`.
+Everything runs on Windows Script Host, which every Windows has: no PowerShell, no .NET. `src/textutils.js` holds all eleven commands, on [jslib][]. batget installs the sources together with jslib; CI also packs each command with [batpak][] into one `.bat` file for use without banix; the packs share one cache in `%LOCALAPPDATA%\batpak\textutils\<version>`.
 
 A package of [banix](https://github.com/slnknrr-dev/banix-system-in-batchfile-for-sysadmin), a Unix-like userland for Windows written in batch.
 
