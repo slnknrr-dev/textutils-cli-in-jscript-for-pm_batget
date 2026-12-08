@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="612" height="489" viewBox="0 0 612 489" role="img" aria-label="textutils: grep, sed, sort, uniq, cut and more, on cmd.exe">
+<title>textutils: grep, sed, sort, uniq, cut and more, on cmd.exe</title>
+<style>
+.bg{fill:#f7fafa}.bar{fill:#e2eeee}.edge{fill:none;stroke:#a3c4c4}.t{fill:#1f2e2e}.p{fill:#008b8b}.c{fill:#006b6b;font-weight:600}.m{fill:#668080}.h{fill:#3a5252}
+text{font-family:ui-monospace,'Cascadia Mono',Consolas,'DejaVu Sans Mono',Menlo,monospace;font-size:13px;white-space:pre}
+text.h{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px}
+@media (prefers-color-scheme:dark){.bg{fill:#0d1818}.bar{fill:#152525}.edge{stroke:#2b4747}.t{fill:#d3e1e1}.p{fill:#30d5c8}.c{fill:#7fe8df}.m{fill:#7d9999}.h{fill:#a6bdbd}}
+</style>
+<rect class="bg" width="612" height="489"/>
+<rect class="bar" width="612" height="30"/>
+<rect class="p" x="12" y="10" width="10" height="10"/>
+<text class="h" x="30" y="19.5">textutils: grep, sed, sort, uniq, cut and more, on cmd.exe</text>
+<path class="edge" stroke-width="1.2" d="M528 15.5h10M558 10.5h9v9h-9zM588 10l9 9M588 19l9 -9"/>
+<rect class="edge" x="0.5" y="0.5" width="611" height="488"/>
+<text class="m" x="16" y="57" xml:space="preserve"># which addresses hit the server most</text>
+<text x="16" y="75" xml:space="preserve"><tspan class="p">C:\demo&gt;</tspan><tspan class="c"> cut -d " " -f 1 access.log | sort | uniq -c | sort -rn</tspan></text>
+<text class="t" x="16" y="93" xml:space="preserve">      4 10.0.0.7</text>
+<text class="t" x="16" y="111" xml:space="preserve">      3 10.0.0.9</text>
+<text class="t" x="16" y="129" xml:space="preserve">      3 10.0.0.4</text>
+<text class="m" x="16" y="165" xml:space="preserve"># every request that failed: line, address, path, status</text>
+<text x="16" y="183" xml:space="preserve"><tspan class="p">C:\demo&gt;</tspan><tspan class="c"> grep -nE " [45][0-9]{2} [0-9]+$" access.log | cut -d " " -f 1,7,9</tspan></text>
+<text class="t" x="16" y="201" xml:space="preserve">4:10.0.0.4 /admin 403</text>
+<text class="t" x="16" y="219" xml:space="preserve">6:10.0.0.4 /admin 403</text>
+<text class="t" x="16" y="237" xml:space="preserve">7:10.0.0.9 /api/users 500</text>
+<text class="t" x="16" y="255" xml:space="preserve">8:10.0.0.4 /.env 404</text>
+<text class="t" x="16" y="273" xml:space="preserve">10:10.0.0.9 /api/users 500</text>
+<text class="m" x="16" y="309" xml:space="preserve"># turn debug off, keep a backup</text>
+<text x="16" y="327" xml:space="preserve"><tspan class="p">C:\demo&gt;</tspan><tspan class="c"> sed -i.bak "s/^debug = true/debug = false/" app.ini</tspan></text>
+<text x="16" y="345" xml:space="preserve"><tspan class="p">C:\demo&gt;</tspan><tspan class="c"> tail -n 2 app.ini</tspan></text>
+<text class="t" x="16" y="363" xml:space="preserve">port = 8080</text>
+<text class="t" x="16" y="381" xml:space="preserve">debug = false</text>
+<text class="m" x="16" y="417" xml:space="preserve"># the messages and exit codes of GNU</text>
+<text x="16" y="435" xml:space="preserve"><tspan class="p">C:\demo&gt;</tspan><tspan class="c"> grep -c 500 nosuch.log access.log</tspan></text>
+<text class="t" x="16" y="453" xml:space="preserve">grep: nosuch.log: No such file or directory</text>
+<text class="t" x="16" y="471" xml:space="preserve">access.log:2</text>
+</svg>

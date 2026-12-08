@@ -1,0 +1,13 @@
+title: textutils: grep, sed, sort, uniq, cut and more, on cmd.exe
+# which addresses hit the server most
+cut -d " " -f 1 access.log | sort | uniq -c | sort -rn
+
+# every request that failed: line, address, path, status
+grep -nE " [45][0-9]{2} [0-9]+$" access.log | cut -d " " -f 1,7,9
+
+# turn debug off, keep a backup
+sed -i.bak "s/^debug = true/debug = false/" app.ini
+tail -n 2 app.ini
+
+# the messages and exit codes of GNU
+!grep -c 500 nosuch.log access.log

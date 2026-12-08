@@ -17,3 +17,7 @@ jobs:
     uses: slnknrr-dev/jslib-lib-in-jscript-for-pm_batget/.github/workflows/jspkg.yml@v0.2.1
     with:
       jslib: v0.2.1
+  demo:
+    needs: package
+    if: github.event_name != 'pull_request'
+    uses: slnknrr-dev/batget-batchfile-repos/.github/workflows/demo.yml@main
